@@ -1,0 +1,260 @@
+<Window x:Class="CronometristaEjc.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:CronometristaEjc.Views"
+        Icon="Assets/app.ico"
+        Title="Cronometrista EJC" Height="700" Width="1160">
+    <Window.Resources>
+        <v:AtrasoToBrushConverter x:Key="AtrasoBrush"/>
+        <v:BoolToVisibilityConverter x:Key="BoolVis"/>
+        <v:BoolToCheckGlyphConverter x:Key="CheckGlyph"/>
+        <v:BoolToStatusBrushConverter x:Key="StatusBrush"/>
+        <v:StepActiveBrushConverter x:Key="StepBrush"/>
+
+        <CollectionViewSource x:Key="AtvPainel" Source="{Binding Atividades}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Momento.Nome"/>
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+
+        <!-- Cabeçalho de grupo por momento -->
+        <DataTemplate x:Key="MomentoHeader">
+            <Border Padding="12,7" Margin="2,10,2,4" CornerRadius="8"
+                    Background="{StaticResource Brush.AccentSoft}">
+                <TextBlock Text="{Binding Name}" Foreground="{StaticResource Brush.Accent}"
+                           FontWeight="Bold" FontSize="13"/>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===== TRILHA DE ETAPAS ===== -->
+        <Border Grid.Column="0" Background="{StaticResource Brush.Surface}"
+                BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,1,0">
+            <StackPanel Margin="20,24">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,26">
+                    <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource Brush.Accent}">
+                        <TextBlock Text="⏱" Foreground="White" FontSize="16"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="Cronometrista" FontWeight="Bold" FontSize="15"
+                               VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                    <Border Width="28" Height="28" CornerRadius="14"
+                            Background="{Binding Step, Converter={StaticResource StepBrush}, ConverterParameter=Evento}">
+                        <TextBlock Text="1" Foreground="White" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="Evento" VerticalAlignment="Center" Margin="12,0,0,0" FontWeight="SemiBold"
+                               Foreground="{Binding Step, Converter={StaticResource StepBrush}, ConverterParameter=Evento}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                    <Border Width="28" Height="28" CornerRadius="14"
+                            Background="{Binding Step, Converter={StaticResource StepBrush}, ConverterParameter=Configuracao}">
+                        <TextBlock Text="2" Foreground="White" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="Configuração" VerticalAlignment="Center" Margin="12,0,0,0" FontWeight="SemiBold"
+                               Foreground="{Binding Step, Converter={StaticResource StepBrush}, ConverterParameter=Configuracao}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="28" Height="28" CornerRadius="14"
+                            Background="{Binding Step, Converter={StaticResource StepBrush}, ConverterParameter=Painel}">
+                        <TextBlock Text="3" Foreground="White" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="Controle" VerticalAlignment="Center" Margin="12,0,0,0" FontWeight="SemiBold"
+                               Foreground="{Binding Step, Converter={StaticResource StepBrush}, ConverterParameter=Painel}"/>
+                </StackPanel>
+
+                <Separator Margin="0,24"/>
+                <Button Content="Importar cronograma (CSV)…" Click="Importar_Click"
+                        Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ===== CONTEÚDO POR ETAPA ===== -->
+        <Grid Grid.Column="1" Margin="28,24">
+
+            <!-- ===== ETAPA 1: ESCOLHER EVENTO ===== -->
+            <DockPanel Visibility="{Binding EhEtapaEvento, Converter={StaticResource BoolVis}}">
+                <TextBlock DockPanel.Dock="Top" Text="Selecione um evento" Style="{StaticResource H1}"/>
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" Margin="0,4,0,18"
+                           Text="Escolha um evento existente ou crie um novo para começar."/>
+                <Button DockPanel.Dock="Bottom" Content="+ Novo evento" Click="NovoEvento_Click"
+                        Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                        Padding="18,10" Margin="0,18,0,0"/>
+                <ListBox ItemsSource="{Binding Eventos}"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         MouseDoubleClick="EventoCard_DoubleClick"
+                         SelectedItem="{Binding EventoSelecionado, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Margin="0,0,4,12" Padding="18,15">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Abrir →" Click="AbrirEvento_Click"
+                                            Tag="{Binding}" VerticalAlignment="Center"
+                                            Style="{StaticResource PrimaryButton}"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Nome}" FontSize="16" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Data, StringFormat='dd/MM/yyyy'}"
+                                                   Style="{StaticResource Muted}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- ===== ETAPA 2: CONFIGURAÇÃO ===== -->
+            <DockPanel Visibility="{Binding EhEtapaConfig, Converter={StaticResource BoolVis}}">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+                    <Button DockPanel.Dock="Right" Content="Trocar evento" Click="TrocarEvento_Click"
+                            Style="{StaticResource GhostButton}"/>
+                    <StackPanel>
+                        <TextBlock Text="{Binding EventoSelecionado.Nome}" Style="{StaticResource H1}"/>
+                        <TextBlock Style="{StaticResource Muted}" Margin="0,3,0,0"
+                                   Text="Configure momentos e atividades antes de iniciar o controle."/>
+                    </StackPanel>
+                </DockPanel>
+
+                <Border DockPanel.Dock="Bottom" Margin="0,18,0,0">
+                    <Button Content="Iniciar controle →" Click="IrPainel_Click"
+                            IsEnabled="{Binding ConfigCompleta}"
+                            Style="{StaticResource PrimaryButton}"
+                            HorizontalAlignment="Right" Padding="22,11"/>
+                </Border>
+
+                <!-- Checklist -->
+                <Border DockPanel.Dock="Right" Width="320" Margin="20,0,0,0"
+                        Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Checklist" Style="{StaticResource H2}" Margin="0,0,0,16"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="{Binding MomentosOk, Converter={StaticResource CheckGlyph}}"
+                                       Foreground="{Binding MomentosOk, Converter={StaticResource StatusBrush}}"
+                                       FontSize="18" FontWeight="Bold" Width="26"/>
+                            <TextBlock Text="1. Momentos" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding MomentosCount, StringFormat='{}{0} cadastrado(s)'}"
+                                   Style="{StaticResource Muted}" Margin="26,0,0,8"/>
+                        <Button Content="Configurar momentos…" Click="Momentos_Click"
+                                Margin="26,0,0,20" HorizontalAlignment="Left"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="{Binding AtividadesOk, Converter={StaticResource CheckGlyph}}"
+                                       Foreground="{Binding AtividadesOk, Converter={StaticResource StatusBrush}}"
+                                       FontSize="18" FontWeight="Bold" Width="26"/>
+                            <TextBlock Text="2. Atividades" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding AtividadesCount, StringFormat='{}{0} cadastrada(s)'}"
+                                   Style="{StaticResource Muted}" Margin="26,0,0,8"/>
+                        <WrapPanel Margin="26,0,0,0">
+                            <Button Content="Nova" Click="NovaAtividade_Click" Margin="0,0,6,6"/>
+                            <Button Content="+ Avulso" Click="NovoAvulso_Click" Margin="0,0,6,6"/>
+                            <Button Content="Editar" Click="Editar_Click" Margin="0,0,6,6"/>
+                            <Button Content="Remover" Click="Remover_Click" Margin="0,0,6,6"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <ListView x:Name="Lista" ItemsSource="{Binding AtividadesView}"
+                          SelectedItem="{Binding AtividadeSelecionada, Mode=TwoWay}">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Hr. Início" Width="90" DisplayMemberBinding="{Binding HrInicio}"/>
+                            <GridViewColumn Header="Duração" Width="80" DisplayMemberBinding="{Binding Duracao}"/>
+                            <GridViewColumn Header="Hr. Término" Width="90" DisplayMemberBinding="{Binding HrTermino}"/>
+                            <GridViewColumn Header="Descrição" Width="280" DisplayMemberBinding="{Binding DisplayDescricao}"/>
+                            <GridViewColumn Header="Responsável" Width="150" DisplayMemberBinding="{Binding Responsavel}"/>
+                        </GridView>
+                    </ListView.View>
+                    <ListView.GroupStyle>
+                        <GroupStyle HeaderTemplate="{StaticResource MomentoHeader}"/>
+                    </ListView.GroupStyle>
+                </ListView>
+            </DockPanel>
+
+            <!-- ===== ETAPA 3: PAINEL DE CONTROLE ===== -->
+            <DockPanel Visibility="{Binding EhEtapaPainel, Converter={StaticResource BoolVis}}">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Cronômetro (tela cheia)" Click="AbrirTimer_Click" Margin="0,0,8,0"/>
+                        <Button Content="Relatório" Click="Relatorio_Click" Margin="0,0,8,0"/>
+                        <Button Content="← Configuração" Click="VoltarConfig_Click" Style="{StaticResource GhostButton}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding EventoSelecionado.Nome}" Style="{StaticResource H1}"/>
+                </DockPanel>
+
+                <!-- Painel de operação -->
+                <Border DockPanel.Dock="Right" Width="360" Margin="20,0,0,0" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="ATIVIDADE ATUAL" Style="{StaticResource Overline}"/>
+                        <TextBlock x:Name="TxtAtual" Text="—" FontSize="17" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Margin="0,3,0,16"/>
+
+                        <Border Background="{StaticResource Brush.Ink}" CornerRadius="12" Padding="0,18" Margin="0,0,0,14">
+                            <TextBlock x:Name="TxtCronometro" Text="0:00:00" Foreground="White"
+                                       FontFamily="Consolas" FontSize="46" FontWeight="Bold"
+                                       HorizontalAlignment="Center"/>
+                        </Border>
+
+                        <TextBlock x:Name="TxtEstado" Text="Estado: Parado" Style="{StaticResource Muted}" Margin="0,0,0,6"/>
+
+                        <TextBlock Text="ATRASO" Style="{StaticResource Overline}" Margin="0,8,0,3"/>
+                        <Border Padding="12,9" CornerRadius="8"
+                                DataContext="{Binding AtividadeSelecionada}"
+                                Background="{Binding AtrasoSegundos, Converter={StaticResource AtrasoBrush}}">
+                            <TextBlock Text="{Binding AtrasoDisplay, FallbackValue='—', TargetNullValue='—'}"
+                                       Foreground="White" FontWeight="Bold" FontSize="15"/>
+                        </Border>
+
+                        <UniformGrid Columns="3" Margin="0,18,0,0">
+                            <Button Content="▶ Começar" Click="Comecar_Click" Style="{StaticResource SuccessButton}"
+                                    Padding="6,13" Margin="0,0,5,0"/>
+                            <Button Content="⏸ Pausar" Click="Pausar_Click" Style="{StaticResource WarnButton}"
+                                    Padding="6,13" Margin="0,0,5,0"/>
+                            <Button Content="⏹ Parar" Click="Parar_Click" Style="{StaticResource DangerButton}"
+                                    Padding="6,13"/>
+                        </UniformGrid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Content="💬 Aviso" Click="Aviso_Click" Margin="0,0,8,0"/>
+                            <Button Content="🔔 Alerta" Click="Alerta_Click"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,14,0,0"
+                                   Text="Selecione a próxima atividade na lista e clique Começar."/>
+                    </StackPanel>
+                </Border>
+
+                <ListView ItemsSource="{Binding Source={StaticResource AtvPainel}}"
+                          SelectedItem="{Binding AtividadeSelecionada, Mode=TwoWay}">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="Hr. Início" Width="90" DisplayMemberBinding="{Binding HrInicio}"/>
+                            <GridViewColumn Header="Duração" Width="80" DisplayMemberBinding="{Binding Duracao}"/>
+                            <GridViewColumn Header="Descrição" Width="300" DisplayMemberBinding="{Binding DisplayDescricao}"/>
+                            <GridViewColumn Header="Responsável" Width="150" DisplayMemberBinding="{Binding Responsavel}"/>
+                            <GridViewColumn Header="Atraso" Width="150" DisplayMemberBinding="{Binding AtrasoDisplay}"/>
+                        </GridView>
+                    </ListView.View>
+                    <ListView.GroupStyle>
+                        <GroupStyle HeaderTemplate="{StaticResource MomentoHeader}"/>
+                    </ListView.GroupStyle>
+                </ListView>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>

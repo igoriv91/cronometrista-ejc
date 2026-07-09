@@ -1,0 +1,41 @@
+<Window x:Class="CronometristaEjc.Views.RelatorioWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Relatório do evento" Height="640" Width="940"
+        WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <DataTemplate x:Key="MomentoHeader">
+            <Border Padding="12,7" Margin="2,10,2,4" CornerRadius="8"
+                    Background="{StaticResource Brush.AccentSoft}">
+                <TextBlock Text="{Binding Name}" Foreground="{StaticResource Brush.Accent}"
+                           FontWeight="Bold" FontSize="13"/>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+    <DockPanel Margin="24">
+        <TextBlock DockPanel.Dock="Top" x:Name="TxtTitulo" Style="{StaticResource H1}" Margin="0,0,0,14"/>
+
+        <Border DockPanel.Dock="Bottom" Margin="0,14,0,0" Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock x:Name="TxtResumo" FontFamily="Consolas" Foreground="{StaticResource Brush.Text}"/>
+                <Button Content="Exportar CSV…" Click="Exportar_Click"
+                        Margin="0,12,0,0" HorizontalAlignment="Left"/>
+            </StackPanel>
+        </Border>
+
+        <ListView x:Name="Lista">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="Descrição" Width="240" DisplayMemberBinding="{Binding Descricao}"/>
+                    <GridViewColumn Header="Responsável" Width="140" DisplayMemberBinding="{Binding Responsavel}"/>
+                    <GridViewColumn Header="Previsto" Width="150" DisplayMemberBinding="{Binding Previsto}"/>
+                    <GridViewColumn Header="Real" Width="150" DisplayMemberBinding="{Binding Real}"/>
+                    <GridViewColumn Header="Atraso" Width="150" DisplayMemberBinding="{Binding Atraso}"/>
+                </GridView>
+            </ListView.View>
+            <ListView.GroupStyle>
+                <GroupStyle HeaderTemplate="{StaticResource MomentoHeader}"/>
+            </ListView.GroupStyle>
+        </ListView>
+    </DockPanel>
+</Window>
